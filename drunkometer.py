@@ -8,11 +8,30 @@ KON = 'man'
 GRAM_PER_GLAS = 12
 
 
+if 'running' not in st.session_state:
+    st.session_state.running = False
+
+if 'count' not in st.session_state:
+    st.session_state.count = 0
+
+if 'dt_started' not in st.session_state:
+    st.session_state.dt_started = datetime.datetime.now()
+
+if 'drinks_dt' not in st.session_state:
+    st.session_state.drinks_dt = []
+
+if 'total_promille' not in st.session_state:
+    st.session_state.total_promille = 0
+
+if 'loop_count' not in st.session_state:
+    st.session_state.loop_count = 0
+
+
 def get_gauge(promille=0.0):
     fig = go.Figure()
     fig.add_trace(go.Indicator(
         mode="gauge+number+delta",  # Shows gauge, number, and change
-        value=promille,  # Current value
+        value=round(promille, 1),  # Current value
         title={'text': "Promille"},
         domain={'x': [0, 1], 'y': [0, 1]},  # Position within the figure
         gauge={
@@ -55,20 +74,6 @@ time_elapsed = st.empty()
 promille_in_body = st.empty()
 output = st.empty()
 
-if 'running' not in st.session_state:
-    st.session_state.running = False
-
-if 'count' not in st.session_state:
-    st.session_state.count = 0
-
-if 'dt_started' not in st.session_state:
-    st.session_state.dt_started = datetime.datetime.now()
-
-if 'drinks_dt' not in st.session_state:
-    st.session_state.drinks_dt = []
-
-if 'total_promille' not in st.session_state:
-    st.session_state.total_promille = 0
 
 now = datetime.datetime.now()
 one_day = datetime.timedelta(days=1)
@@ -76,6 +81,11 @@ dt_tomorrow = (now + one_day) if 0 < now.hour <= 9 else now
 hour_tomorrow = 9
 minute_tomorrow = 0
 running = True
+
+
+def update_gauge():
+    st.session_state.loop_count += 1
+    st.plotly_chart(get_gauge(st.session_state.total_promille), width=300, key=f'promille_gauge_{st.session_state.loop_count}')
 
 
 def start_timer():
@@ -88,6 +98,9 @@ def increase():
         st.session_state.dt_started = datetime.datetime.now()
     st.session_state.count += 1
     st.session_state.drinks_dt.append(datetime.datetime.now())
+    st.session_state.loop_count += 1
+    with plot_spot:
+        update_gauge()
 
 
 def reset():
@@ -99,30 +112,32 @@ def reset():
 
 st.markdown(f'Antal {st.session_state.count}')
 st.markdown(f'Tider: {st.session_state.drinks_dt}')
-st.plotly_chart(get_gauge(st.session_state.total_promille), width=200)
+plot_spot = st.empty()
+with plot_spot:
+    update_gauge()
 st.button(label='Drick', on_click=increase)
 st.button(label='Starta om', on_click=reset)
 
-loop_count = 0
+st.write(st.query_params)
+
 while 'running' in st.session_state and st.session_state.running is True:
     if st.session_state.count > 50:
         break
     hours_elapsed = get_hours_elapsed(st.session_state.dt_started)
-    # st.write(hours_elapsed)
     time_elapsed_delta = str(datetime.datetime.now() - st.session_state.dt_started).split('.')[0]
     time_elapsed.write(f'Tid passerad: {time_elapsed_delta}')
 
     timmar = hours_elapsed
-    # promille_calc = berakna_promille(st.session_state.count, 80, timmar)
     promille_in_body.write(f'Promille: {st.session_state.total_promille:.2f} %')
     time.sleep(1)
 
-    if loop_count % 10 == 0:
+    if st.session_state.loop_count % 10 == 0:
         current_promille = 0
         for dt in st.session_state.drinks_dt:
             hours_since = get_hours_elapsed(dt)
             p = berakna_promille(antal=1, vikt=VIKT, timmar=hours_since, kon=KON, alkhol_gram_per_glas=GRAM_PER_GLAS)
             current_promille += p
         st.session_state.total_promille = current_promille
-        loop_count = 0
-    loop_count += 1
+        with plot_spot:
+            update_gauge()
+    st.session_state.loop_count += 1
