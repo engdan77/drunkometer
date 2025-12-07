@@ -1,0 +1,101 @@
+import streamlit as st
+import time
+import datetime
+
+VIKT = 80
+KON = 'man'
+GRAM_PER_GLAS = 12
+
+
+def berakna_promille(antal, vikt, timmar=0, kon='man', alkhol_gram_per_glas=12):
+    konstant = {'man': 0.7, 'kvinna': 0.6}
+    promille = (antal * alkhol_gram_per_glas) / (vikt * konstant[kon])
+    promille = promille - (timmar * 0.15)
+    return max(0, promille)
+
+
+def get_hours_elapsed(since_dt=None):
+    if not since_dt:
+        since_dt = st.session_state.dt_started
+    now = datetime.datetime.now()
+    time_elapsed = now - since_dt
+    hours_elapsed = time_elapsed.total_seconds() / 3600
+    return hours_elapsed
+
+
+st.set_page_config()
+time_elapsed = st.empty()
+promille_in_body = st.empty()
+output = st.empty()
+
+if 'running' not in st.session_state:
+    st.session_state.running = False
+
+if 'count' not in st.session_state:
+    st.session_state.count = 0
+
+if 'dt_started' not in st.session_state:
+    st.session_state.dt_started = datetime.datetime.now()
+
+if 'drinks_dt' not in st.session_state:
+    st.session_state.drinks_dt = []
+
+if 'total_promille' not in st.session_state:
+    st.session_state.total_promille = 0
+
+now = datetime.datetime.now()
+one_day = datetime.timedelta(days=1)
+dt_tomorrow = (now + one_day) if 0 < now.hour <= 9 else now
+hour_tomorrow = 9
+minute_tomorrow = 0
+running = True
+
+
+def start_timer():
+    st.session_state['running'] = True
+
+
+def increase():
+    if st.session_state.count == 0:
+        st.session_state.running = True
+        st.session_state.dt_started = datetime.datetime.now()
+    st.session_state.count += 1
+    st.session_state.drinks_dt.append(datetime.datetime.now())
+
+
+def reset():
+    st.session_state.running = False
+    st.session_state.count = 0
+    st.session_state.drinks_dt = []
+    st.session_state.total_promille = 0
+
+
+st.markdown(f'Antal {st.session_state.count}')
+st.markdown(f'Tider: {st.session_state.drinks_dt}')
+st.button(label='Drick', on_click=increase)
+st.button(label='Starta om', on_click=reset)
+
+loop_count = 0
+while 'running' in st.session_state and st.session_state.running is True:
+    if st.session_state.count > 50:
+        break
+    hours_elapsed = get_hours_elapsed(st.session_state.dt_started)
+    # st.write(hours_elapsed)
+    time_elapsed_delta = str(datetime.datetime.now() - st.session_state.dt_started).split('.')[0]
+    time_elapsed.write(f'Tid passerad: {time_elapsed_delta}')
+
+    timmar = hours_elapsed
+    # promille_calc = berakna_promille(st.session_state.count, 80, timmar)
+    promille_in_body.write(f'Promille: {st.session_state.total_promille:.2f} %')
+    time.sleep(1)
+
+    if loop_count % 10 == 0:
+        current_promille = 0
+        for dt in st.session_state.drinks_dt:
+            # st.write(dt)
+            hours_since = get_hours_elapsed(dt)
+            p = berakna_promille(antal=1, vikt=VIKT, timmar=hours_since, kon=KON, alkhol_gram_per_glas=GRAM_PER_GLAS)
+            current_promille += p
+        st.session_state.total_promille = current_promille
+        loop_count = 0
+    loop_count += 1
