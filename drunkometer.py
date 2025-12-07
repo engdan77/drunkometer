@@ -8,11 +8,11 @@ KON = 'man'
 GRAM_PER_GLAS = 12
 
 
-def get_gauge():
+def get_gauge(promille=0.0):
     fig = go.Figure()
     fig.add_trace(go.Indicator(
         mode="gauge+number+delta",  # Shows gauge, number, and change
-        value=0.3,  # Current value
+        value=promille,  # Current value
         title={'text': "Promille"},
         domain={'x': [0, 1], 'y': [0, 1]},  # Position within the figure
         gauge={
@@ -99,7 +99,7 @@ def reset():
 
 st.markdown(f'Antal {st.session_state.count}')
 st.markdown(f'Tider: {st.session_state.drinks_dt}')
-st.plotly_chart(get_gauge(), width=200)
+st.plotly_chart(get_gauge(st.session_state.total_promille), width=200)
 st.button(label='Drick', on_click=increase)
 st.button(label='Starta om', on_click=reset)
 
@@ -120,7 +120,6 @@ while 'running' in st.session_state and st.session_state.running is True:
     if loop_count % 10 == 0:
         current_promille = 0
         for dt in st.session_state.drinks_dt:
-            # st.write(dt)
             hours_since = get_hours_elapsed(dt)
             p = berakna_promille(antal=1, vikt=VIKT, timmar=hours_since, kon=KON, alkhol_gram_per_glas=GRAM_PER_GLAS)
             current_promille += p
