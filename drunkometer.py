@@ -9,6 +9,9 @@ VIKT = q.get('VIKT', 80)
 KON = q.get('KON', 'man')
 GRAM_PER_GLAS = q.get('GRAM_PER_GLAS', 12)
 DRYCK = q.get('DRYCK', 'ol')
+BASE_PIC_SUFFIX = q.get('BASE_PIC_SUFFIX', 'goran')
+BASE_PIC_URL = q.get('BASE_PIC_URL', 'https://raw.githubusercontent.com/engdan77/project_images/master/pics/')
+PIC_SUFFIX = q.get('PIC_SUFFIX', '.png')
 
 DRYCKER = {'ol': '🍺', 'vin': '🍷'}
 
@@ -92,6 +95,17 @@ def update_gauge():
     st.plotly_chart(get_gauge(st.session_state.total_promille), width=300, key=f'promille_gauge_{st.session_state.loop_count}')
 
 
+def update_image():
+    if st.session_state.total_promille > 1.5:
+        number = 3
+    elif st.session_state.total_promille > 0.5:
+        number = 2
+    else:
+        number = 1
+    url = f'{BASE_PIC_URL}{BASE_PIC_SUFFIX}_{number}{PIC_SUFFIX}'
+    st.image(url, width=200)
+
+
 def update_promille():
     current_promille = 0
     for dt in st.session_state.drinks_dt:
@@ -126,8 +140,11 @@ def reset():
 
 st.markdown(f'Antal: {DRYCKER[DRYCK] * st.session_state.count}')
 plot_spot = st.empty()
+image_spot = st.empty()
 with plot_spot:
     update_gauge()
+with image_spot:
+    update_image()
 st.button(label='Drick', on_click=increase)
 st.button(label='Starta om', on_click=reset)
 
