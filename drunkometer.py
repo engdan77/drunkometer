@@ -3,10 +3,14 @@ import time
 import datetime
 import plotly.graph_objects as go
 
-VIKT = 80
-KON = 'man'
-GRAM_PER_GLAS = 12
 
+q = st.query_params
+VIKT = q.get('VIKT', 80)
+KON = q.get('KON', 'man')
+GRAM_PER_GLAS = q.get('GRAM_PER_GLAS', 12)
+DRYCK = q.get('DRYCK', 'ol')
+
+DRYCKER = {'ol': '🍺', 'vin': '🍷'}
 
 if 'running' not in st.session_state:
     st.session_state.running = False
@@ -88,6 +92,15 @@ def update_gauge():
     st.plotly_chart(get_gauge(st.session_state.total_promille), width=300, key=f'promille_gauge_{st.session_state.loop_count}')
 
 
+def update_promille():
+    current_promille = 0
+    for dt in st.session_state.drinks_dt:
+        hours_since = get_hours_elapsed(dt)
+        p = berakna_promille(antal=1, vikt=VIKT, timmar=hours_since, kon=KON, alkhol_gram_per_glas=GRAM_PER_GLAS)
+        current_promille += p
+    st.session_state.total_promille = current_promille
+
+
 def start_timer():
     st.session_state['running'] = True
 
@@ -99,6 +112,7 @@ def increase():
     st.session_state.count += 1
     st.session_state.drinks_dt.append(datetime.datetime.now())
     st.session_state.loop_count += 1
+    update_promille()
     with plot_spot:
         update_gauge()
 
@@ -110,15 +124,12 @@ def reset():
     st.session_state.total_promille = 0
 
 
-st.markdown(f'Antal {st.session_state.count}')
-st.markdown(f'Tider: {st.session_state.drinks_dt}')
+st.markdown(f'Antal: {DRYCKER[DRYCK] * st.session_state.count}')
 plot_spot = st.empty()
 with plot_spot:
     update_gauge()
 st.button(label='Drick', on_click=increase)
 st.button(label='Starta om', on_click=reset)
-
-st.write(st.query_params)
 
 while 'running' in st.session_state and st.session_state.running is True:
     if st.session_state.count > 50:
@@ -132,12 +143,7 @@ while 'running' in st.session_state and st.session_state.running is True:
     time.sleep(1)
 
     if st.session_state.loop_count % 10 == 0:
-        current_promille = 0
-        for dt in st.session_state.drinks_dt:
-            hours_since = get_hours_elapsed(dt)
-            p = berakna_promille(antal=1, vikt=VIKT, timmar=hours_since, kon=KON, alkhol_gram_per_glas=GRAM_PER_GLAS)
-            current_promille += p
-        st.session_state.total_promille = current_promille
+        update_promille()
         with plot_spot:
             update_gauge()
     st.session_state.loop_count += 1
