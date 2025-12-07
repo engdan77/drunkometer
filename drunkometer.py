@@ -1,10 +1,37 @@
 import streamlit as st
 import time
 import datetime
+import plotly.graph_objects as go
 
 VIKT = 80
 KON = 'man'
 GRAM_PER_GLAS = 12
+
+
+def get_gauge():
+    fig = go.Figure()
+    fig.add_trace(go.Indicator(
+        mode="gauge+number+delta",  # Shows gauge, number, and change
+        value=0.3,  # Current value
+        title={'text': "Promille"},
+        domain={'x': [0, 1], 'y': [0, 1]},  # Position within the figure
+        gauge={
+            'axis': {'range': [0, 2]},  # Gauge range
+            'bar': {'color': "darkblue"},  # Color of the needle
+            'steps': [
+                {'range': [0, 0.3], 'color': 'green'},
+                {'range': [0.3, 1.0], 'color': 'yellow'},
+                {'range': [1.0, 1.5], 'color': 'orange'},
+                {'range': [1.5, 2.0], 'color': 'red'}
+            ],
+            'threshold': {
+                'line': {'color': "red", 'width': 4},
+                'thickness': 0.75,
+                'value': 1.8  # Threshold line
+            }
+        }
+    ))
+    return fig
 
 
 def berakna_promille(antal, vikt, timmar=0, kon='man', alkhol_gram_per_glas=12):
@@ -72,6 +99,7 @@ def reset():
 
 st.markdown(f'Antal {st.session_state.count}')
 st.markdown(f'Tider: {st.session_state.drinks_dt}')
+st.plotly_chart(get_gauge(), width=200)
 st.button(label='Drick', on_click=increase)
 st.button(label='Starta om', on_click=reset)
 
