@@ -139,24 +139,15 @@ st.title(f'{NAMN} drunk-o-meter 🥴')
 button_col1, button_col2 = st.columns(2)
 with button_col1:
     st.button(label=f'Tar en {DRYCKER[DRYCK]}', on_click=increase)
-with button_col2:
     st.button(label='Starta om ⏱️', on_click=reset)
+    time_elapsed = st.empty()
+    promille_in_body = st.empty()
+with button_col2:
+    image_spot = st.empty()
 
 st.markdown(f'Antal: {DRYCKER[DRYCK] * st.session_state.count}')
 
-info_col1, info_col2 = st.columns(2)
-with info_col1:
-    time_elapsed = st.empty()
-with info_col2:
-    promille_in_body = st.empty()
-
-
-
-col1, col2 = st.columns(2)
-with col1:
-    plot_spot = st.empty()
-with col2:
-    image_spot = st.empty()
+plot_spot = st.empty()
 with plot_spot:
     update_gauge()
 with image_spot:
@@ -170,10 +161,8 @@ while 'running' in st.session_state and st.session_state.running is True:
     time_elapsed_delta = str(datetime.datetime.now() - st.session_state.dt_started).split('.')[0]
     timmar = hours_elapsed
 
-    with info_col1:
-        time_elapsed.write(f'Tid passerad: :blue[{time_elapsed_delta}]')
-    with info_col2:
-        promille_in_body.write(f'Promille: :blue[{st.session_state.total_promille:.2f} %]')
+    time_elapsed.write(f'Tid passerad: :blue[{time_elapsed_delta}]')
+    promille_in_body.write(f'Promille: :blue[{st.session_state.total_promille:.2f} %]')
     time.sleep(1)
 
     if st.session_state.loop_count % 10 == 0:
