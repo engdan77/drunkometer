@@ -6,7 +6,7 @@ import plotly.graph_objects as go
 
 q = st.query_params
 NAMN = q.get('NAMN', 'Daniels')
-VIKT = q.get('VIKT', 80)
+VIKT = int(q.get('VIKT', 80))
 KON = q.get('KON', 'man')
 GRAM_PER_GLAS = q.get('GRAM_PER_GLAS', 12)
 DRYCK = q.get('DRYCK', 'ol')
