@@ -8,7 +8,7 @@ If you like to give see the result you can go [here](https://t.ly/xr9iz).
 
 ## Sample video
 
-![drunkometer](/Users/edo/Downloads/drunkometer.gif)
+![drunkometer](https://raw.githubusercontent.com/engdan77/project_images/master/pics/drunkometer.gif)
 
 ## Try this out locally
 
